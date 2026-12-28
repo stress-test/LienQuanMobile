@@ -74,9 +74,9 @@ function roster(){
  for(const el of $('roster').children)el.onclick=()=>{beep(540);select(+el.dataset.id)};
 }
 function showTip(i){
- const h=H[chosen],s=h.skills[i];
+ const h=H[chosen],s=h.skills[i]||h.passive;
  Array.from($('abilities').children).forEach((el,j)=>el.classList.toggle('on',i===j));
- $('tip').innerHTML='<strong>'+s.label+'<small>'+keys[i].toUpperCase()+' · '+s.time+' giây</small></strong>'+s.tip;
+ $('tip').innerHTML='<strong>'+s.label+'<small>'+(i===3?'Nội tại':keys[i].toUpperCase()+' · '+s.time+' giây')+'</small></strong>'+s.tip;
 }
 function select(id){
  chosen=id;turn=-.27;roster();const h=H[id],s=h.stats;
@@ -84,7 +84,7 @@ function select(id){
  $('heroName').textContent=h.name;$('title').textContent=h.title;
  $('role').innerHTML=icon(['sword','aim','star','shield','dagger','heart'][h.role])+roles[h.role];
  $('stats').innerHTML=['Sát thương','Chống chịu','Cơ động'].map((label,i)=>'<div class="stat">'+label+'<i style="--n:'+([Math.round(s[1]/10),Math.round(s[0]/135),Math.round((s[3]-5)*3.2)][i]*10)+'%"></i></div>').join('');
- $('abilities').innerHTML=h.skills.map(s=>'<button class="skill" aria-label="'+s.label+'">'+icon(s.icon)+'</button>').join('');
+ $('abilities').innerHTML=[...h.skills,h.passive].map(s=>'<button class="skill" aria-label="'+s.label+'">'+icon(s.icon)+'</button>').join('');
  Array.from($('abilities').children).forEach((el,i)=>el.onclick=()=>showTip(i));showTip(0);
 }
 $('filter').innerHTML+=roles.map((r,i)=>'<option value="'+i+'">'+r+'</option>').join('');
@@ -94,7 +94,7 @@ $('room').innerHTML=icon('friends')+'Phòng bạn bè';$('play').innerHTML=icon(
 function mute(){muted=!muted;$('sound').innerHTML=icon(muted?'mute':'sound');beep()}
 $('sound').onclick=mute;
 function help(){
- open('help','<h2>Cách chơi</h2><p>Đi cùng lính, phá ba trụ trên cùng một đường rồi đánh vỡ tinh thạch đối phương. Viền vàng trên trụ báo lá chắn chưa hạ. Vòng đỏ là tầm bắn của trụ địch.</p><p><b>Máy tính</b> · WASD để chạy. Kéo chuột để xoay camera, cuộn để thu phóng. Giữ Space hoặc chuột trái để đánh. Giữ F để ưu tiên phá trụ. Dùng Q, E, R để tung chiêu và B để biến về.</p><p><b>Điện thoại</b> · Xoay ngang, dùng cần trái để chạy, vuốt phần trống để nhìn, giữ nút kiếm để đánh, nút trụ để ưu tiên công trình. Chiêu thức tự chọn mục tiêu trong tầm.</p><p><b>Mẹo</b> · Bấm vàng để mua đồ, bấm tỉ số để xem đội hình. Hạ Cự linh ở sông để tăng 22% sát thương cho cả đội trong 42 giây. Biến về và đứng gần tinh thạch để hồi máu.</p><button class="gold" id="ok">Đã hiểu</button>');$('ok').onclick=close;
+ open('help','<h2>Cách chơi</h2><p>Đi cùng lính, phá ba trụ trên cùng một đường rồi đánh vỡ tinh thạch đối phương. Viền vàng trên trụ báo lá chắn chưa hạ. Vòng đỏ là tầm bắn của trụ địch.</p><p><b>Máy tính</b> · WASD để chạy. Kéo chuột để xoay camera, cuộn để thu phóng. Giữ Space hoặc chuột trái để đánh. Giữ F để ưu tiên phá trụ. Dùng Q, E, R để tung chiêu và B để biến về.</p><p><b>Điện thoại</b> · Xoay ngang, dùng cần trái để chạy, vuốt phần trống để nhìn, giữ nút kiếm để đánh, nút trụ để ưu tiên công trình. Chiêu thức tự chọn mục tiêu trong tầm.</p><p><b>Nội tại</b> · '+H[chosen].passive.label+' · '+H[chosen].passive.tip+'</p><p><b>Mẹo</b> · Bấm vàng để mua đồ, bấm tỉ số để xem đội hình. Hạ Cự linh ở sông để tăng 22% sát thương cho cả đội trong 42 giây. Biến về và đứng gần tinh thạch để hồi máu.</p><button class="gold" id="ok">Đã hiểu</button>');$('ok').onclick=close;
 }
 $('help').onclick=help;
 function settings(){

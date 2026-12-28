@@ -161,7 +161,7 @@ function renderer(canvas){
    gl.uniformMatrix3fv(U.view,false,[rx,ux,fx,0,uy,fy,rz,uz,fz]);
    gl.uniform1f(U.stage,+stage);gl.uniform1f(U.time,time);
    gl.viewport(0,0,canvas.width,canvas.height);
-   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   if(stage)gl.clearColor(0,0,0,0);else gl.clearColor(.58,.79,.93,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  }
  function project(x,y,z){
    x-=ex;y-=ey;z-=ez;const depth=fx*x+fy*y+fz*z;

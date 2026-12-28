@@ -181,6 +181,15 @@ function world(canvas){
      P('blade',f,0,1.89,.959,.41,2.464,.392,gold,1,0,.117);
      P('gem',f,0,1.63,1.119,.223,.721,.194,col,2);
    }
+   if(!core){
+     // Crested pennants on the two sides of each tower.
+     for(const sign of [-1,1]){
+       const b=T(m,1.11*sign,1.65,0,0,0,-sign*.22);
+       P('tube',b,sign*.26,0,0,.075,.855,.075,gold,1,0,0,PI/2);
+       P('blade',b,sign*.34,-.515,.02,.473,1.18,.097,base,0,0,PI+.09*sin(now*2+sign));
+       P('gem',b,sign*.34,-.39,0,.18,.474,.168,col,2);
+     }
+   }
    if(a.lock)P('ring',m,0,3.32,0,2.77,.1,2.77,gold,2,now,.37);
  }
  function smallUnit(a,m,c){
@@ -207,8 +216,32 @@ function world(canvas){
    if(bank<5||Math.abs(z)<5||Math.hypot(x,Math.abs(z)-50)<10)continue;
    deco.push({x,z,r:random(),h:random(),type:j%5});
  }
+ const grass=[];
+ for(let i=0;i<950;i++){
+   const x=random()*78-39,z=random()*95-47.5;
+   const bank=Math.min(Math.abs(x),Math.abs(Math.abs(x)-laneX(1,z))*(Math.abs(z)>34?.45:1));
+   if(bank>4.44&&Math.abs(z)>4.7)grass.push({x,z,r:random()});
+ }
  function scenery(player,low){
    P('box',I,0,-.08,0,135,.16,148,'#295452',-1);
+   if(!low){
+     for(const a of grass){
+       if(dist(a,player)>22)continue;
+       const [x,y,depth]=project(a.x,0,a.z);
+       if(x<-.04||x>1.04||depth<1.2)continue;
+       const bush=T(I,a.x,0,a.z,a.r*10);
+       for(let j=-1;j<2;j++)P('blade',bush,.133*j,.128,0,.176,.28+a.r*.34,.115,j?'#568344':'#9ac85b',0,0,-.22,-j*.65);
+       if(a.r>.63)P('gem',bush,0,.44,0,.147,.158,.131,a.r>.85?'#ffe68b':'#d4adff',2);
+     }
+   }
+   for(const x of [-30,0,30]){
+     P('disk',I,x,.003,0,5.69,.005,5.69,'#466370');
+     for(const width of [5.64,5.27,3.15])P('line',I,x,.009,0,width,1,width,gold,2);
+     for(let j=0;j<8;j++){
+       const b=T(I,x,0,0,j*PI/4);
+       P('blade',b,0,.008,1.47,.52,j%2===0?1.97:1.23,.006,j%2===0?'#d5bd78':'#85c5cc',2,0,PI/2);
+     }
+   }
    for(let j=0;j<64;j++){
      const s=j*tau/64;
      P('cone',I,sin(s)*60,-1,cos(s)*73,18+7*cos(j),20+14*sin(j*13),20,'#617e95');

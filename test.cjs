@@ -80,3 +80,20 @@ test('two clients, ten slots, host transfer, input filtering, AI takeover',async
  assert(live.game.units[others[0].slot].bot);assert(p.gold<500&&p.hp<=p.max);
  assert(p.x>msg.game.units[5].x&&p.x-msg.game.units[5].x<6);
 });
+test('all 16 passives process four attacks against a hostile unit',()=>{
+ for(const h of T.H){
+   const g=T.make([h.id,null,null,null,null,0]),p=g.units[0],b=g.units[5];
+   assert(h.passive.label&&h.passive.tip);
+   p.x=b.x=12;p.z=11;b.z=9;p.hp=p.max*.3;b.max=10000;b.hp=3000;p.cd[0]=4;
+   for(let i=0;i<4;i++){p.wait=0;loop(g,1,[{attack:true}])}
+   assert.equal(p.hits,4);
+   if([0,15].includes(h.id))assert(p.shield>0);
+   if([1,15].includes(h.id))assert(b.slow>0);
+   if([2,4,6,12].includes(h.id))assert(b.hp<3000-p.atk*4);
+   if([3,5,13,14].includes(h.id))assert(p.hp>p.max*.3);
+   if([8,11].includes(h.id))assert(p.cd[0]<2.3);
+   if(h.id===7)assert(p.boost>0);
+   if(h.id===9)assert(b.stun>0);
+   if(h.id===10)assert(p.rapid>0);
+ }
+});

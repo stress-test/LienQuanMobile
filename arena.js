@@ -54,6 +54,26 @@ const H = [
     const [kind,label]=v.split(':'),[time,icon,tip]=magic[kind];return {kind,label,time,icon,tip};
   })
 }));
+// Basic attack passives. Structures do not count towards their triggers.
+const passives=[
+ ['Hộ quang','shield','Mỗi đòn đánh thứ ba tạo lá chắn bằng 9% máu tối đa trong 3 giây.'],
+ ['Sương giá','snow','Mũi tên thứ ba làm chậm mục tiêu trong 1,5 giây.'],
+ ['Tàn lửa','fire','Mỗi đòn thứ ba thiêu đốt mục tiêu, gây thêm 65% công.'],
+ ['Đá sống','heart','Mỗi đòn đánh hồi 1,6% máu tối đa.'],
+ ['Săn đêm','dagger','Đòn đánh gây thêm 24% sát thương lên mục tiêu còn dưới 40% máu.'],
+ ['Thánh ca','sun','Mỗi đòn thứ ba hồi 110% công cho đồng đội thấp máu nhất trong 10 m.'],
+ ['Huyết ấn','slash','Khi còn dưới nửa máu, đòn đánh gây thêm 25% sát thương.'],
+ ['Lá bay','wind','Mỗi đòn thứ ba cho bạn tăng tốc chạy trong 1,6 giây.'],
+ ['Nạp điện','star','Mỗi đòn đánh giảm 0,5 giây hồi chiêu Điện quang.'],
+ ['Vuốt vàng','hammer','Mỗi đòn thứ tư làm choáng mục tiêu trong 0,6 giây.'],
+ ['Cánh hồng','vortex','Mỗi đòn thứ tư giúp bạn tăng tốc đánh trong 1 giây.'],
+ ['Giọt triều','heart','Đòn đánh giảm 0,45 giây hồi chiêu Suối nguồn.'],
+ ['Đạn đồng','aim','Mỗi viên thứ tư gây thêm 85% công.'],
+ ['Hấp lực','vortex','Mỗi đòn thứ ba hút máu bằng 120% công.'],
+ ['Bất khuất','shield','Khi còn dưới 35% máu, đòn đánh hồi 45% công.'],
+ ['Vảy băng','snow','Mỗi đòn thứ tư nhận lá chắn bằng 10% máu và làm chậm địch trong 1 giây.']
+];
+H.forEach((h,i)=>{const [label,icon,tip]=passives[i];h.passive={label,icon,tip}});
 const items=[
   ['Kiếm sao','sword',380,'+26 công',26,0,0,0],['Giáp đá','shield',320,'+340 máu',0,340,0,0],
   ['Hài gió','wind',290,'+1,4 tốc chạy',0,0,1.4,0],['Cung trăng','fan',460,'+30% tốc đánh',0,0,0,.3],
@@ -138,7 +158,7 @@ function hurt(g,a,b,dmg){
   b.moving=false;
   const heroes=g.units.slice(0,10);
   if(b.type==='hero'){
-    b.dead=6+b.lvl*.85;b.d++;b.shield=0;b.boost=b.rapid=b.buff=b.stun=0;
+    b.hits=0;b.dead=6+b.lvl*.85;b.d++;b.shield=0;b.boost=b.rapid=b.buff=b.stun=0;
     const helpers=heroes.filter(h=>g.t-b.credit[h.slot]<7).sort((m,n)=>b.credit[n.slot]-b.credit[m.slot]);
     const killer=a.type==='hero'?a:helpers[0];
     if(killer){killer.k++;award(killer,190,150)}
@@ -233,8 +253,35 @@ function cast(g,a,i,dir){
 function attack(g,a,b){
   if(!alive(b)||a.wait>0||dist(a,b)>a.range||b.lock)return;
   a.wait=a.period/(a.rapid>0?1.65:1);a.angle=look(a,b);a.swing=.29;a.back=0;
+  let power=a.atk;
+  if(a.type==='hero'&&!structures(b)){
+    a.hits=(a.hits||0)+1;const third=a.hits%3===0,fourth=a.hits%4===0;
+    switch(a.h){
+      case 0:case 15:
+        if(a.h===0?third:fourth){
+          a.shield=Math.max(a.shield,a.max*(a.h===0?.09:.1));a.shieldTime=Math.max(a.shieldTime,3);
+          if(a.h===15)b.slow=Math.max(b.slow,1);
+        }break;
+      case 1:if(third)b.slow=Math.max(b.slow,1.5);break;
+      case 2:if(third)power*=1.65;break;
+      case 3:heal(a,a.max*.016);break;
+      case 4:if(b.hp<.4*b.max)power*=1.24;break;
+      case 5:if(third){
+        const ally=g.units.slice(0,10).filter(u=>u.team===a.team&&alive(u)&&dist(u,a)<=10).sort((u,v)=>u.hp/u.max-v.hp/v.max)[0];
+        if(ally){heal(ally,a.atk*1.1);event(g,'ring',a,ally,2)}
+      }break;
+      case 6:if(a.hp<.5*a.max)power*=1.25;break;
+      case 7:if(third)a.boost=Math.max(a.boost,1.6);break;
+      case 8:case 11:a.cd[0]=Math.max(0,a.cd[0]-(a.h===8?.5:.45));break;
+      case 9:if(fourth)b.stun=Math.max(b.stun,.6);break;
+      case 10:if(fourth)a.rapid=Math.max(a.rapid,1);break;
+      case 12:if(fourth)power*=1.85;break;
+      case 13:if(third)heal(a,a.atk*1.2);break;
+      case 14:if(a.hp<.35*a.max)heal(a,a.atk*.45);break;
+    }
+  }
   event(g,a.range>5?'bolt':'slash',a,b);
-  hurt(g,a,b,a.atk);
+  hurt(g,a,b,power);
 }
 function advance(a,b,dt,factor=1){
   const l=dist(a,b);if(l<.05)return;
