@@ -62,7 +62,7 @@ const items=[
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const laneX=(lane,z)=>lane*30*clamp((49-Math.abs(z))/15,0,1);
 const side=t=>1-2*t;
-const spawn=(a,i)=>{a.x=(i%5-2)*1.9;a.z=side(a.team)*45};
+const spawn=(a,i)=>{a.x=[-2.35,-6.5,-4.55,4.55,6.5][i%5];a.z=side(a.team)*45};
 const name=a=>a.type==='hero'?H[a.h].name:a.type==='core'?'Tinh thạch':a.type==='tower'?'Trụ':a.type==='beast'?(a.boss?'Cự linh':'Hộ vệ'):'Lính';
 const structures=a=>a.type==='tower'||a.type==='core';
 const alive=a=>a&&a.hp>0;
@@ -162,13 +162,13 @@ function hurt(g,a,b,dmg){
 function walk(a,angle,d){
   a.x=clamp(a.x+Math.sin(angle)*d,-40,40);a.z=clamp(a.z-Math.cos(angle)*d,-55,55);
 }
-function aim(g,a,r,skills=false,moveAngle=a.angle){
+function aim(g,a,r,skills=false,moveAngle=a.angle,siege=false){
   let best,score=Infinity;
   for(const b of g.units){
     if(!alive(b)||a.team===b.team||b.lock||(skills&&structures(b)))continue;
     if(b.team===2&&(a.type!=='hero'||a.bot))continue;
     const d=dist(a,b);if(d>r)continue;
-    let s=d;
+    let s=d;if(siege&&structures(b))s-=40;
     if(a.type==='hero')s+=2*(1-Math.cos(look(a,b)-moveAngle))+(b.type==='hero'?-4:b.team===2?1:0);
     else if(structures(a)&&b.type==='minion')s-=12;
     if(s<score){best=b;score=s}
@@ -289,7 +289,7 @@ function step(g,dt,controls=[]){
     if(!alive(a)){
       if(a.dead>0&&(a.dead-=dt)<=0){
         if(hero)spawn(a,a.slot);else {a.x=a.ox;a.z=a.oz}
-        a.dead=0;a.hp=a.max;a.retreat=false;a.angle=a.team?Math.PI:0;
+        a.dead=0;a.hp=a.max;a.retreat=false;a.slow=0;a.target=0;a.angle=a.team?Math.PI:0;
       }
       continue;
     }
@@ -302,14 +302,14 @@ function step(g,dt,controls=[]){
       award(a,dt*4,dt*3);
       if(Number.isInteger(c.buy))buy(a,c.buy);
     }
-    if(a.stun>0)continue;
+    if(a.stun>0){a.target=0;continue}
     if(structures(a)){if(a.wait<=0)attack(g,a,aim(g,a,a.range));continue}
     if(!hero||a.bot){robot(g,a,dt);continue}
     const x=c.x||0,z=c.z||0,d=Math.hypot(x,z),dir=d>.08?Math.atan2(x,-z):c.yaw??a.angle;
     if(d>.08){advance(a,{x:a.x+x*10,z:a.z+z*10},dt,Math.min(1,d));a.back=0}
     if(Number.isInteger(c.skill)&&c.skill>=0&&c.skill<4)cast(g,a,c.skill,dir);
-    const target=aim(g,a,a.range,false,c.yaw??dir);a.target=target?.id||0;
-    if(c.attack&&target)attack(g,a,target);
+    const target=aim(g,a,a.range,false,c.yaw??dir,c.siege);a.target=target?.id||0;
+    if((c.attack||c.siege)&&target)attack(g,a,target);
     if(a.back>0&&(a.back-=dt)<=0){spawn(a,a.slot);a.back=0;event(g,'ring',a,a,4)}
   }
   // Resolve short-range overlaps without trapping a unit against a building.

@@ -1,0 +1,8 @@
+{
+  "name": "thien-vuc-arena",
+  "version": "0.1.0",
+  "description": "Thiên Vực · MOBA 3D 5 đấu 5",
+  "private": true,
+  "scripts": { "start": "node server.cjs", "test": "node --test test.cjs", "build": "node pack.cjs" },
+  "engines": { "node": ">=20" }
+}
