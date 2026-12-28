@@ -32,6 +32,17 @@ const icons={
 };
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
 const pos=id=>(id%4)*100/3+'% '+Math.floor(id/4)*100/3+'%';
+const art={dash:0,slash:1,sun:2,fan:3,wind:4,snow:5,fire:6,shield:7,meteor:8,hammer:9,vortex:10,dagger:11,heart:12,star:13,aim:14,horn:15};
+const spell=k=>art[k]==null?icon(k):'<em class="spell" style="--pos:'+pos(art[k])+'"></em>';
+let inspect=0,inspectTo=0,runDemo=0,runGoal=0,poseTime=-1;
+function inspectLabel(){
+ $('inspect').textContent=inspectTo>.1?'Toàn thân':'Cận cảnh';
+ $('run').textContent=runGoal?'Đứng yên':'Chạy thử';
+}
+$('inspect').onclick=()=>{inspectTo=inspectTo>.1?0:.91;inspectLabel()};
+$('run').onclick=()=>{runGoal=1-runGoal;inspectTo=0;inspectLabel()};
+function perform(){poseTime=performance.now()*.001;beep(260,.18,.038,'triangle')}
+$('pose').onclick=perform;
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>('0'+n).slice(-2)).join(':');
 const keys=['q','e','r','b'],cv=$('scene'),over=$('overlay'),ctx=over.getContext('2d'),mp=$('map').getContext('2d');
 let chosen=0,turn=-.27,current=null,me=0,sim=null,dialog='',pressed={},sticks=[0,0],pending={},held=false,siege=false,match=null,session=null;
@@ -79,13 +90,13 @@ function showTip(i){
  $('tip').innerHTML='<strong>'+s.label+'<small>'+(i===3?'Nội tại':keys[i].toUpperCase()+' · '+s.time+' giây')+'</small></strong>'+s.tip;
 }
 function select(id){
- chosen=id;turn=-.27;roster();const h=H[id],s=h.stats;
+ chosen=id;turn=-.395;poseTime=-1;roster();const h=H[id],s=h.stats;
  document.body.style.setProperty('--tint',h.light);
  $('heroName').textContent=h.name;$('title').textContent=h.title;
  $('role').innerHTML=icon(['sword','aim','star','shield','dagger','heart'][h.role])+roles[h.role];
  $('stats').innerHTML=['Sát thương','Chống chịu','Cơ động'].map((label,i)=>'<div class="stat">'+label+'<i style="--n:'+([Math.round(s[1]/10),Math.round(s[0]/135),Math.round((s[3]-5)*3.2)][i]*10)+'%"></i></div>').join('');
- $('abilities').innerHTML=[...h.skills,h.passive].map(s=>'<button class="skill" aria-label="'+s.label+'">'+icon(s.icon)+'</button>').join('');
- Array.from($('abilities').children).forEach((el,i)=>el.onclick=()=>showTip(i));showTip(0);
+ $('abilities').innerHTML=[...h.skills,h.passive].map(s=>'<button class="skill" aria-label="'+s.label+'">'+spell(s.icon)+'</button>').join('');
+ Array.from($('abilities').children).forEach((el,i)=>el.onclick=()=>{showTip(i);if(i<3)perform()});showTip(0);
 }
 $('filter').innerHTML+=roles.map((r,i)=>'<option value="'+i+'">'+r+'</option>').join('');
 $('filter').onchange=()=>{const role=+$('filter').value;select(role<0?chosen:H.find(h=>h.role===role).id)};
@@ -126,7 +137,7 @@ function board(end=false){
 $('score').onclick=()=>board();
 function focus(){aimYaw=now().team?Math.PI:0;cam.pitch=.52}
 $('focus').onclick=focus;
-$('zoom').onclick=()=>{cam.zoom=cam.zoom>12?9.6:16;cam.pitch=cam.zoom>12?1.02:.52};
+$('zoom').onclick=()=>{cam.zoom=cam.zoom>12?8.55:16;cam.pitch=cam.zoom>12?1.02:.52};
 function lobby(){
  if(session)leaveRoom();close();reset();document.body.classList.remove('playing');$('hud').hidden=true;$('lobby').hidden=false;
  $('toast').hidden=true;current=null;sim=null;match=null;resize();
@@ -134,12 +145,12 @@ function lobby(){
 function start(g,slot){
  dialog='';$('modal').hidden=true;reset();current=g;me=slot;sim=session?null:g;
  $('lobby').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');
- const a=now();aimYaw=a.team?Math.PI:0;cam={x:a.x,z:a.z,pitch:.52,yaw:aimYaw,zoom:10.4};
+ const a=now();aimYaw=a.team?Math.PI:0;cam={x:a.x,z:a.z,pitch:.52,yaw:aimYaw,zoom:8.55};
  $('face').style.setProperty('--pos',pos(a.h));
  keys.forEach((k,i)=>{
    const s=H[a.h].skills[i]||{icon:'home',label:'Biến về',tip:'Đứng yên 4 giây để trở về căn cứ.'};
    $(k).title=s.label+' · '+s.tip;$(k).setAttribute('aria-label',s.label);
-   $(k).innerHTML=icon(s.icon)+'<i></i><span>'+k.toUpperCase()+'</span>';
+   $(k).innerHTML=spell(s.icon)+'<i></i><span>'+k.toUpperCase()+'</span>';
  });
  $('siege').innerHTML=icon('tower')+'<span>F</span>';$('hit').innerHTML=icon('sword')+'<span>Space</span>';acc=0;lastEvent=0;damage=[];lastTick=0;shake=0;
  last=performance.now();beep(350,.29);toast('Theo lính phá trụ và đánh vỡ tinh thạch địch',3100);
@@ -160,7 +171,7 @@ cv.onpointermove=e=>{
  if(current){aimYaw+=dx*.006;cam.pitch=clamp(cam.pitch+dy*.004,.17,1.26)}else turn+=dx*.012;
 };
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;held=false}};
-cv.onwheel=e=>{if(current)cam.zoom=clamp(cam.zoom+e.deltaY*.009,6.5,21)};
+cv.onwheel=e=>{if(current)cam.zoom=clamp(cam.zoom+e.deltaY*.009,5.6,21);else{inspectTo=clamp(inspectTo-e.deltaY*.0015,0,1);inspectLabel()}};
 cv.oncontextmenu=e=>e.preventDefault();
 function skill(i){
  if(!current||dialog||!alive(now())||now().stun>0||now().cd[i]>0)return;
@@ -219,7 +230,7 @@ function hud(g,p,dt){
    const hero=a.type==='hero',tower=structures(a),d=dist(a,p);
    if(tower&&a.team!==p.team&&!a.lock&&d<a.range)danger=true;
    if(d>(tower?28:hero?24:15))continue;
-   let [x,y,z]=graphics.project(a.x,tower?(a.type==='core'?6.36:4.21):hero?3.01:a.boss?3.52:1.81,a.z);
+   let [x,y,z]=graphics.project(a.x,tower?(a.type==='core'?6.36:4.21):hero?3.12:a.boss?3.52:1.81,a.z);
    if(z<2||x<-.1||x>1.1||y<0||y>1.05)continue;
    x*=width;y*=height;
    const w=(tower?86:hero?73:39)*k,h=(tower||hero?6:4)*k;
@@ -320,7 +331,10 @@ function frame(time){
  const dt=Math.min(.16,Math.max(0,(time-last)/1000));last=time;
  if(session&&!session.wait&&time-session.sent>(current?35:510))poll();
  if(!current){
-   graphics.lobby(chosen,turn,time*.001,low);
+   const blend=1-Math.exp(-10*dt);
+   inspect+=(inspectTo-inspect)*blend;runDemo+=(runGoal-runDemo)*blend;
+   const attack=clamp((time*.001-poseTime)/.63,0,1);
+   graphics.lobby(chosen,turn,time*.001,low,inspect,attack===1?0:attack,runDemo);
  }else{
    if(session)interpolate(dt);
    if(sim&&!dialog){
@@ -337,7 +351,7 @@ function frame(time){
    cam.yaw+=(aimYaw-cam.yaw)*smooth;
    const snap=Math.hypot(a.x-cam.x,a.z-cam.z)>12?1:smooth;
    cam.x+=(a.x-cam.x)*snap;cam.z+=(a.z-cam.z)*snap;
-   graphics.fight(current,a,cam,time*.001,low);hud(current,a,dt);
+   graphics.fight(current,a,cam,sim?sim.t:time*.001,low);hud(current,a,dt);
    if(current.winner!==-1&&dialog!=='end')board(true);
  }
  requestAnimationFrame(frame);

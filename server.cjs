@@ -3,7 +3,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {gzipSync}=require('node:zlib'),{randomBytes,randomInt}=require('node:crypto');
 const TV=require('./arena.js');
-const publicFiles=['index.html','arena.js','gl.js','world.js','ui.js','style.css','heroes.webp','sky.webp'];
+const publicFiles=['index.html','arena.js','gl.js','forge.js','world.js','ui.js','style.css','heroes.webp','sky.webp','spells.webp'];
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',webp:'image/webp'};
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function server(){

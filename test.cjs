@@ -61,7 +61,7 @@ test('two clients, ten slots, host transfer, input filtering, AI takeover',async
   const res=await fetch(url+'api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   return res.json();
  };
- for(const f of ['','ui.js','heroes.webp','sky.webp','gl.js','world.js','style.css','arena.js'])assert((await fetch(url+f)).ok);
+ for(const f of ['','ui.js','forge.js','spells.webp','heroes.webp','sky.webp','gl.js','world.js','style.css','arena.js'])assert((await fetch(url+f)).ok);
  assert.equal((await fetch(url+'server.cjs')).status,404);
  const lead=await post('create',{h:0}),code=lead.code;assert.match(code,/^[A-Z0-9]{6}$/);
  const second=await post('join',{code,h:0});assert.equal(second.slot,5);
@@ -96,4 +96,33 @@ test('all 16 passives process four attacks against a hostile unit',()=>{
    if(h.id===9)assert(b.stun>0);
    if(h.id===10)assert(p.rapid>0);
  }
+});
+test('all 16 meshes have valid three-level geometry, material and bone data',()=>{
+  const {forge}=require('./forge.js');
+  for(const h of T.H){
+    let last=Infinity;
+    for(const level of [0,1,2]){
+      const mesh=forge(h,level);
+      assert(mesh.length>3600&&mesh.length<last,h.name);
+      last=mesh.length;assert.equal(mesh.length%36,0);
+      assert(mesh.every(Number.isFinite));
+      const joints=new Set();
+      for(let i=0;i<mesh.length;i+=12){
+        const joint=mesh[i+10];assert(Number.isInteger(joint)&&joint>=0&&joint<20);
+        joints.add(joint);
+      }
+      for(const i of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14])assert(joints.has(i),h.name+' missing '+i);
+    }
+  }
+});
+test('single-file pack embeds models, both atlases and background',t=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'tv-test-'));t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+ const out=path.join(tmp,'build.html');
+ require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'pack.cjs'),out]);
+ const html=fs.readFileSync(out,'utf8');
+ assert.equal(html.match(/data:image\/webp;base64,/g).length,3);
+ assert(!/<script src=|<link rel="stylesheet"/.test(html));
+ assert(html.includes('function forge(')&&html.includes('function pose('));
+ assert(html.indexOf('function forge(')<html.indexOf('function world('));
 });
